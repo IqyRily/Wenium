@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>Browser Automation</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:#111;
+color:white;
+padding:20px;
+}
+
+input,textarea,button{
+padding:10px;
+margin:5px;
+}
+
+img{
+max-width:600px;
+border:2px solid #333;
+margin-top:10px;
+}
+
+pre{
+background:#222;
+padding:10px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>Browser Automation UI</h2>
+
+<h3>Navigate / Click</h3>
+
+URL:
+<input id="url" style="width:400px">
+
+<br>
+
+X:
+<input id="x" type="number">
+
+Y:
+<input id="y" type="number">
+
+<button onclick="runAction()">Run</button>
+
+<div id="result"></div>
+
+<hr>
+
+<h3>Automation Path</h3>
+
+<textarea id="steps" rows="10" cols="80">
+{
+"steps":[
+{"url":"https://example.com"},
+{"click":{"x":300,"y":400}},
+{"click":{"x":200,"y":300}}
+]
+}
+</textarea>
+
+<br>
+
+<button onclick="runPath()">Run Path</button>
+
+<div id="pathResult"></div>
+
+<script>
+
+async function runAction(){
+
+const url=document.getElementById("url").value;
+const x=document.getElementById("x").value;
+const y=document.getElementById("y").value;
+
+const body={};
+
+if(url) body.url=url;
+if(x) body.x=parseInt(x);
+if(y) body.y=parseInt(y);
+
+const res=await fetch("/action",{
+method:"POST",
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(body)
+});
+
+const data=await res.json();
+
+document.getElementById("result").innerHTML=`
+<pre>${JSON.stringify(data,null,2)}</pre>
+
+${data.screenshot ? `<img src="${data.screenshot}">` : ""}
+
+${data.screenshots ? `
+<img src="${data.screenshots.before}">
+<img src="${data.screenshots.after}">
+` : ""}
+`;
+
+}
+
+async function runPath(){
+
+const steps=JSON.parse(
+document.getElementById("steps").value
+);
+
+const res=await fetch("/run-path",{
+method:"POST",
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(steps)
+});
+
+const data=await res.json();
+
+let html=`<pre>${JSON.stringify(data,null,2)}</pre>`;
+
+if(data.steps){
+
+for(const s of data.steps){
+
+html+=`<div>
+<h4>Step ${s.step}</h4>
+<img src="${s.screenshot}">
+</div>`;
+
+}
+
+}
+
+document.getElementById("pathResult").innerHTML=html;
+
+}
+
+</script>
+
+</body>
+</html>
