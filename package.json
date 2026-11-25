@@ -1,12 +1,18 @@
 {
-  "name": "simple-scraper",
+  "name": "wenium",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Visual Browser Automation and Step Recorder",
+  "main": "server.js",
   "scripts": {
+    "start": "node server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": [],
+  "keywords": [
+    "scraper",
+    "automation",
+    "puppeteer",
+    "visual-recorder"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
