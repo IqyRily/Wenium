@@ -1,148 +1,292 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
-
-<title>Browser Automation</title>
-
-<style>
-
-body{
-font-family:Arial;
-background:#111;
-color:white;
-padding:20px;
-}
-
-input,textarea,button{
-padding:10px;
-margin:5px;
-}
-
-img{
-max-width:600px;
-border:2px solid #333;
-margin-top:10px;
-}
-
-pre{
-background:#222;
-padding:10px;
-}
-
-</style>
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Wenium - Visual Browser Automation</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
-
 <body>
 
-<h2>Browser Automation UI</h2>
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <h1>Wenium Studio</h1>
+        <span>Visual Browser Automation & Step Recorder</span>
+      </div>
+    </div>
 
-<h3>Navigate / Click</h3>
+    <!-- TABS -->
+    <nav class="nav-tabs">
+      <button class="tab-btn active" id="tabBtnRecorder" onclick="switchTab('recorder')">
+        🔴 Studio Recording
+      </button>
+      <button class="tab-btn" id="tabBtnPlayback" onclick="switchTab('playback')">
+        ▶️ Workflows & Playback
+      </button>
+    </nav>
 
-URL:
-<input id="url" style="width:400px">
+    <!-- LIVE STATUS -->
+    <div class="nav-status">
+      <div class="status-badge" id="browserStatusBadge">
+        <span class="status-dot"></span>
+        <span id="browserStatusText">Chrome Ready</span>
+      </div>
+    </div>
+  </header>
 
-<br>
+  <!-- MAIN APP CONTAINER -->
+  <main class="app-container">
 
-X:
-<input id="x" type="number">
+    <!-- ==========================================
+         TAB 1: STUDIO RECORDING
+    =========================================== -->
+    <section id="tabRecorder" class="tab-content active">
+      
+      <!-- TOP ACTION BAR -->
+      <div class="card recorder-topbar">
+        <!-- URL INPUT GROUP -->
+        <div class="url-input-group">
+          <input 
+            type="text" 
+            id="urlInput" 
+            class="input-primary" 
+            placeholder="Masukkan URL website (contoh: https://news.ycombinator.com atau google.com)"
+            value="https://quotes.toscrape.com"
+          >
+          <button class="btn-primary" onclick="navigateToUrl()">
+            🚀 Buka Halaman
+          </button>
+        </div>
 
-Y:
-<input id="y" type="number">
+        <!-- ACTION TOOLBAR -->
+        <div class="action-toolbar">
+          <span style="font-size: 12px; color: var(--text-secondary); margin-right: 4px;">Aksi Tambahan:</span>
+          
+          <button class="btn-secondary" onclick="openTypeModal()">
+            ⌨️ Ketik Teks
+          </button>
 
-<button onclick="runAction()">Run</button>
+          <button class="btn-secondary" onclick="performScroll(500)">
+            ⬇️ Scroll Bawah
+          </button>
 
-<div id="result"></div>
+          <button class="btn-secondary" onclick="performScroll(-500)">
+            ⬆️ Scroll Atas
+          </button>
 
-<hr>
+          <button class="btn-secondary" onclick="performWait(2000)">
+            ⏱️ Tunggu (2s)
+          </button>
 
-<h3>Automation Path</h3>
+          <div class="divider"></div>
 
-<textarea id="steps" rows="10" cols="80">
-{
-"steps":[
-{"url":"https://example.com"},
-{"click":{"x":300,"y":400}},
-{"click":{"x":200,"y":300}}
-]
-}
-</textarea>
+          <button class="btn-secondary" onclick="refreshPageState()">
+            🔄 Refresh View
+          </button>
 
-<br>
+          <button class="btn-secondary" onclick="resetBrowserPage()">
+            🧹 Bersihkan Tab
+          </button>
+        </div>
+      </div>
 
-<button onclick="runPath()">Run Path</button>
+      <!-- WORKSPACE SPLIT (VIEWPORT & TIMELINE) -->
+      <div class="recorder-layout">
+        
+        <!-- LEFT: INTERACTIVE LIVE VIEWPORT -->
+        <div class="card viewport-card">
+          <div class="viewport-header">
+            <div class="viewport-info">
+              <span id="pageTitleDisplay"><strong>Halaman:</strong> Belum ada halaman dibuka</span>
+            </div>
+            <div class="viewport-info">
+              <span>Koordinat Kursor:</span>
+              <span class="coord-display" id="cursorCoordDisplay">X: 0, Y: 0</span>
+            </div>
+          </div>
 
-<div id="pathResult"></div>
+          <!-- INTERACTIVE VIEWPORT CANVAS -->
+          <div class="viewport-canvas-container" id="viewportContainer" onclick="handleViewportClick(event)" onmousemove="handleViewportMouseMove(event)">
+            <div id="viewportPlaceholder" class="viewport-placeholder">
+              <span>🌐</span>
+              <p>Masukkan URL di atas dan klik <strong>"Buka Halaman"</strong> untuk mulai merekam aksi browser.</p>
+              <p style="font-size: 12px; color: var(--text-muted);">Setiap klik pada halaman langsung dieksekusi dan dicatat sebagai langkah otomasi.</p>
+            </div>
+            <img id="liveViewportImg" class="viewport-image" style="display: none;" alt="Browser Viewport">
+          </div>
 
-<script>
+          <div style="font-size: 12px; color: var(--text-secondary); display: flex; justify-content: space-between;">
+            <span>💡 <em>Klik langsung pada elemen web di atas untuk melakukan aksi klik dan mencatatnya ke langkah rekaman.</em></span>
+            <span>Resolusi Viewport: 1280 x 800</span>
+          </div>
+        </div>
 
-async function runAction(){
+        <!-- RIGHT: RECORDED STEPS TIMELINE -->
+        <div class="card timeline-card">
+          <div class="timeline-header">
+            <div>
+              <h3 style="font-size: 15px;">📋 Langkah Terekam</h3>
+              <span style="font-size: 12px; color: var(--text-muted);" id="stepCountBadge">0 Langkah</span>
+            </div>
+            <button class="btn-danger" onclick="clearRecordedSteps()" title="Kosongkan langkah terekam">
+              🗑️ Reset
+            </button>
+          </div>
 
-const url=document.getElementById("url").value;
-const x=document.getElementById("x").value;
-const y=document.getElementById("y").value;
+          <!-- LIST OF RECORDED STEPS -->
+          <div class="timeline-steps" id="timelineStepsList">
+            <div class="empty-timeline">
+              <span>📝</span>
+              <p>Belum ada langkah rekaman.</p>
+              <p>Buka URL dan klik pada halaman untuk merekam aksi.</p>
+            </div>
+          </div>
 
-const body={};
+          <!-- SAVE WORKFLOW FORM -->
+          <div class="timeline-footer">
+            <input 
+              type="text" 
+              id="workflowNameInput" 
+              class="input-primary" 
+              placeholder="Nama Workflow (misal: Cari Buku)"
+            >
+            <button class="btn-success" onclick="saveWorkflow()">
+              💾 Simpan Recording
+            </button>
+            <button class="btn-secondary" onclick="testPlayRecordedSteps()" style="justify-content: center;">
+              ▶️ Test Jalankan Sekarang
+            </button>
+          </div>
 
-if(url) body.url=url;
-if(x) body.x=parseInt(x);
-if(y) body.y=parseInt(y);
+        </div>
 
-const res=await fetch("/action",{
-method:"POST",
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify(body)
-});
+      </div>
 
-const data=await res.json();
+    </section>
 
-document.getElementById("result").innerHTML=`
-<pre>${JSON.stringify(data,null,2)}</pre>
+    <!-- ==========================================
+         TAB 2: WORKFLOWS & PLAYBACK
+    =========================================== -->
+    <section id="tabPlayback" class="tab-content">
+      
+      <div class="playback-layout">
+        
+        <!-- LEFT: SAVED WORKFLOWS LIST -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+            <h3 style="font-size: 16px;">📂 Daftar Rekaman Otomasi</h3>
+            <button class="btn-secondary" onclick="loadSavedWorkflows()" style="padding: 4px 8px; font-size: 11px;">
+              🔄 Refresh
+            </button>
+          </div>
 
-${data.screenshot ? `<img src="${data.screenshot}">` : ""}
+          <div class="workflow-list" id="savedWorkflowsList">
+            <p style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px 0;">
+              Memuat rekaman tersimpan...
+            </p>
+          </div>
+        </div>
 
-${data.screenshots ? `
-<img src="${data.screenshots.before}">
-<img src="${data.screenshots.after}">
-` : ""}
-`;
+        <!-- RIGHT: STEP-BY-STEP PLAYBACK RUNNER -->
+        <div class="runner-panel">
+          
+          <!-- PROGRESS BANNER -->
+          <div class="progress-banner" id="progressBanner" style="display: none;">
+            <div class="progress-header">
+              <span id="progressStatusText">Menjalankan Otomasi...</span>
+              <span id="progressStepCount">Langkah 0/0</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progressBarFill"></div>
+            </div>
+          </div>
 
-}
+          <!-- FINAL RESULT SHOWCASE (SHOWN AT FINISH) -->
+          <div class="final-result-card" id="finalResultCard" style="display: none;">
+            <div class="final-result-header">
+              <div class="final-result-title">
+                <span style="font-size: 24px;">🎉</span>
+                <div>
+                  <h2>Otomasi Selesai Dijalankan!</h2>
+                  <span style="font-size: 12px; color: var(--text-secondary);">Semua langkah berhasil dieksekusi sampai step akhir.</span>
+                </div>
+              </div>
+              <div class="final-meta-stats">
+                <span id="finalDurationStat">⏱️ Waktu: 0s</span>
+                <span id="finalStepsStat">✅ Total Langkah: 0</span>
+              </div>
+            </div>
 
-async function runPath(){
+            <div class="final-website-preview">
+              <div style="font-size: 13px; font-weight: 600; color: var(--text-secondary);">
+                Tampilan Akhir Website:
+              </div>
+              <div class="final-url-bar" id="finalUrlBar">
+                URL: https://...
+              </div>
+              <img id="finalScreenshotImg" class="final-large-shot" alt="Final Website Screenshot" onclick="openImageModal(this.src)">
+            </div>
+          </div>
 
-const steps=JSON.parse(
-document.getElementById("steps").value
-);
+          <!-- STEP BY STEP FEED OF EXECUTION -->
+          <div class="card">
+            <h3 style="font-size: 15px; margin-bottom: 14px;">
+              🔍 Log & Hasil Visual Step-by-Step
+            </h3>
 
-const res=await fetch("/run-path",{
-method:"POST",
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify(steps)
-});
+            <div class="playback-steps-feed" id="playbackStepsFeed">
+              <div style="text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px;">
+                <span style="font-size: 32px; display: block; margin-bottom: 10px;">▶️</span>
+                Pilih salah satu workflow di sebelah kiri dan klik <strong>"Jalankan Otomasi"</strong> untuk melihat eksekusi dan perbandingan visual langkah per langkah.
+              </div>
+            </div>
+          </div>
 
-const data=await res.json();
+        </div>
 
-let html=`<pre>${JSON.stringify(data,null,2)}</pre>`;
+      </div>
 
-if(data.steps){
+    </section>
 
-for(const s of data.steps){
+  </main>
 
-html+=`<div>
-<h4>Step ${s.step}</h4>
-<img src="${s.screenshot}">
-</div>`;
+  <!-- MODAL: TYPE TEXT -->
+  <div class="modal-overlay" id="typeModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h4 class="modal-title">⌨️ Masukkan Teks</h4>
+        <button class="close-btn" onclick="closeTypeModal()">&times;</button>
+      </div>
 
-}
+      <div class="form-group">
+        <label>Teks yang akan diketik:</label>
+        <input type="text" id="typeTextInput" class="input-primary" placeholder="Tulis kata atau kalimat...">
+      </div>
 
-}
+      <div style="display: flex; gap: 16px;">
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+          <input type="checkbox" id="typeClearFirst"> Bersihkan input dulu (Ctrl+A)
+        </label>
+        <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer;">
+          <input type="checkbox" id="typePressEnter" checked> Tekan Enter setelah ketik
+        </label>
+      </div>
 
-document.getElementById("pathResult").innerHTML=html;
+      <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px;">
+        <button class="btn-secondary" onclick="closeTypeModal()">Batal</button>
+        <button class="btn-primary" onclick="submitTypeText()">Kirim Teks</button>
+      </div>
+    </div>
+  </div>
 
-}
+  <!-- MODAL: IMAGE ZOOM -->
+  <div class="modal-overlay" id="imageModal" onclick="closeImageModal()">
+    <img id="imageModalTarget" class="image-modal-img" alt="Enlarged screenshot">
+  </div>
 
-</script>
-
+  <script src="/app.js"></script>
 </body>
 </html>
