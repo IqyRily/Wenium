@@ -1,0 +1,14 @@
+services:
+  wenium:
+    build: .
+    container_name: wenium-app
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/google-chrome-stable
+      - HEADLESS=true
+    volumes:
+      - ./screenshots:/app/screenshots
+      - ./data:/app/data
+    restart: unless-stopped
